@@ -746,6 +746,20 @@ class TestShgoArguments:
         """Test single function constraint passing"""
         SHGO(test3_1.f, test3_1.bounds, constraints=test3_1.cons[0])
 
+    def test_9_cons_point_in_bounds(self):
+        # gh-27196: converting a new-style constraint evaluated it at an
+        # uninitialized array, so leftover values could overflow
+        points = []
+
+        def g(x):
+            points.append(np.copy(x))
+            return x[0] * x[1] - 25.0
+
+        cons = NonlinearConstraint(g, 0, np.inf)
+        bounds = [(2, 50), (0, 50), (-np.inf, np.inf), (1, np.inf)]
+        SHGO(rosen, bounds, constraints=cons)
+        assert_allclose(points[0], [26, 25, 0, 1])
+
     def test_10_finite_time(self):
         """Test single function constraint passing"""
         options = {'maxtime': 1e-15}

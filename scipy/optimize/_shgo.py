@@ -559,11 +559,14 @@ class SHGO:
             # to be stored internally in old-style.
             # `minimize` takes care of normalising these constraints
             # for slsqp/cobyla/cobyqa/trust-constr.
-            self.constraints = standardize_constraints(
-                constraints,
-                np.empty(self.dim, float),
-                'old'
-            )
+            # The conversion evaluates each new-style constraint once, so it
+            # needs a real point inside the bounds, not uninitialized memory
+            # (gh-27196). Use the middle of each finite interval, otherwise
+            # 0 clipped to the bounds.
+            x0 = np.clip(np.zeros(self.dim), abound[:, 0], abound[:, 1])
+            finite = ~infind.any(axis=1)
+            x0[finite] = abound[finite].mean(axis=1)
+            self.constraints = standardize_constraints(constraints, x0, 'old')
             for cons in self.constraints:
                 if cons['type'] in ('ineq'):
                     self.g_cons.append(cons['fun'])
