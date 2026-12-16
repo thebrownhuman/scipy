@@ -164,6 +164,18 @@ class TestCircMedian:
                                low=offset, high=scale*2*np.pi + offset)
         xp_assert_close(res, xp.astype(ref*scale + offset, dtype))
 
+    @skip_xp_backends('jax.numpy',
+                      reason="not compatible with `convention='geometric'`")
+    def test_geometric_nd_matches_1d(self, xp):
+        # gh-27188: each slice must stop iterating once it converges, so the
+        # result for a slice does not depend on the other slices
+        rng = np.random.default_rng(10)
+        x = rng.random((5, 6)) * 2 * np.pi
+        res = stats.circmedian(xp.asarray(x), convention='geometric', axis=-1)
+        ref = xp.stack([stats.circmedian(xp.asarray(row), convention='geometric')
+                        for row in x])
+        xp_assert_close(res, ref, rtol=1e-15)
+
 
 @make_xp_test_case(stats.circmean, stats.circvar, stats.circstd)
 class TestCircFuncs:
