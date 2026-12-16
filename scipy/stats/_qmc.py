@@ -2681,6 +2681,11 @@ def _random_cd(
         col = rng_integers(rng, *bounds[0], endpoint=True)
         row_1 = rng_integers(rng, *bounds[1], endpoint=True)
         row_2 = rng_integers(rng, *bounds[2], endpoint=True)
+        if row_1 == row_2:
+            # swapping a row with itself leaves the sample as it is; only
+            # round-off would make it look like an improvement
+            n_nochange_ += 1
+            continue
         disc = _perturb_discrepancy(best_sample,
                                     row_1, row_2, col,
                                     best_disc)

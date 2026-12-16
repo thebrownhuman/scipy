@@ -823,6 +823,25 @@ class TestLHS(QMCEngineTests):
 
         assert_array_equal(sample_ref, sample_)
 
+    def test_optimizer_random_cd_stops(self, monkeypatch):
+        # gh-27191: swapping a row with itself is not an improvement, so the
+        # optimizer stops after `n_nochange` iterations without one instead
+        # of running to `n_iters` on round-off
+        from scipy.stats import _qmc
+        perturb = _qmc._perturb_discrepancy
+        calls = []
+
+        def counting_perturb(*args):
+            calls.append(None)
+            return perturb(*args)
+
+        monkeypatch.setattr(_qmc, "_perturb_discrepancy", counting_perturb)
+        for seed in range(10):
+            calls.clear()
+            engine = qmc.LatinHypercube(d=2, optimization="random-cd", rng=seed)
+            engine.random(3)
+            assert len(calls) < 1000
+
     def test_raises(self):
         message = r"not a valid strength"
         with pytest.raises(ValueError, match=message):
